@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d96f98">
+  <title>Banpayang Postpartum Visit</title>
+  <style>
+    :root{--pink:#d96f98;--pink2:#fff0f5;--ink:#493943;--muted:#806f79;--line:#f0dce5;--bg:#fffafd}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#fff3f7 0,#fffafd 260px);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100vh}
+    .wrap{max-width:760px;margin:0 auto;padding:22px 16px 36px}
+    header{text-align:center;padding:14px 8px 22px}
+    .hero{font-size:48px;line-height:1.2}
+    h1{font-size:clamp(23px,5vw,32px);margin:8px 0 4px;color:#b84f7b}
+    .sub{color:var(--muted);font-size:14px}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 8px 28px #9b557411;margin-bottom:16px}
+    label{display:block;font-weight:700;margin-bottom:9px}
+    input{width:100%;padding:14px 13px;border:1px solid #dfcbd4;border-radius:12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+    input:focus{outline:3px solid #f9dce8;border-color:var(--pink)}
+    .hint{font-size:12px;color:var(--muted);margin:8px 2px 0}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    button{border:0;border-radius:12px;padding:12px 17px;font:inherit;font-weight:700;cursor:pointer}
+    .primary{background:var(--pink);color:white;flex:1}
+    .secondary{background:#fff0f5;color:#a94370;border:1px solid #f1ccdb}
+    button:active{transform:translateY(1px)}
+    #message{min-height:20px;color:#b33e65;font-size:13px;margin-top:9px}
+    .results{display:none}
+    .results.show{display:block}
+    .result-head{font-weight:800;font-size:18px;margin:0 0 12px}
+    .visit{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:#fff}
+    .visit-top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+    .number{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800}
+    .v1 .number{background:#e6f5eb;color:#398453}.v2 .number{background:#e8f2ff;color:#4779b7}.v3 .number{background:#f1eaff;color:#8060b5}
+    .visit-title{font-weight:800}
+    .period{font-size:12px;color:var(--muted);margin-left:auto}
+    .dates{font-size:17px;font-weight:750;line-height:1.5}
+    .status{font-size:12px;color:var(--muted);margin-top:5px}
+    .foot{text-align:center;color:var(--muted);font-size:12px;line-height:1.7;padding:12px}
+    .note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:12px}
+    @media print{body{background:white}.wrap{max-width:none}.panel.input-panel,.actions,.foot .no-print{display:none!important}.results{display:block!important}.panel{box-shadow:none;border:0}.visit{break-inside:avoid}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="hero" aria-hidden="true">🤱🏻🌷</div>
+      <h1>Banpayang Postpartum Visit</h1>
+      <div class="sub">ระบบคำนวณช่วงวันนัดเยี่ยมมารดาหลังคลอด 3 ครั้ง</div>
+    </header>
+
+    <section class="panel input-panel">
+      <label for="birthDate">วัน / เดือน / ปี ที่คลอด</label>
+      <input id="birthDate" type="date" aria-describedby="dateHint">
+      <div class="hint" id="dateHint">แตะช่องวันที่เพื่อเปิดปฏิทิน แล้วเลือกวันคลอดได้เลย</div>
+      <div class="actions">
+        <button class="primary" id="calculate">คำนวณวันนัดเยี่ยม</button>
+        <button class="secondary" id="reset" type="button">ล้างข้อมูล</button>
+      </div>
+      <div id="message" role="alert"></div>
+      <div class="note">หลักการนับ: วันถัดจากวันคลอดนับเป็นวันที่ 1 หลังคลอด</div>
+    </section>
+
+    <section class="panel results" id="results" aria-live="polite">
+      <h2 class="result-head">ผลการคำนวณวันนัดเยี่ยม</h2>
+      <div id="birthSummary" class="sub"></div>
+      <div id="visitList"></div>
+      <div class="actions">
+        <button class="primary" id="copy" type="button">คัดลอกผลการคำนวณ</button>
+        <button class="secondary" id="print" type="button">พิมพ์ใบนัด</button>
+      </div>
+      <div class="note">ช่วงวันที่แสดงเป็นกรอบเวลาสำหรับนัดเยี่ยม โปรดพิจารณาความพร้อมของมารดาและแนวทางบริการของหน่วยงานร่วมด้วย</div>
+    </section>
+
+    <footer class="foot">
+      พัฒนาโดย พว.ศุภลักษณ์ ทองนวล<br>
+      รพ.สต.บ้านป่ายาง
+    </footer>
+  </main>
+
+<script>
+(() => {
+  const input = document.getElementById('birthDate');
+  const message = document.getElementById('message');
+  const results = document.getElementById('results');
+  const list = document.getElementById('visitList');
+  let copyText = '';
+
+  function parseDate(value) {
+    // ค่า input type=date ส่งมาเป็น ค.ศ. รูปแบบ YYYY-MM-DD
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+    const d = new Date(year, month - 1, day, 12, 0, 0, 0);
+    if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+    return d;
+  }
+
+  function addDays(date, days) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + days);
+    return d;
+  }
+
+  function thaiDate(date) {
+    return new Intl.DateTimeFormat('th-TH', {
+      day: 'numeric', month: 'long', year: 'numeric'
+    }).format(date);
+  }
+
+  function dateOnly(date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+  }
+
+  function statusFor(start, end) {
+    const today = dateOnly(new Date());
+    if (today < dateOnly(start)) return 'ยังไม่ถึงช่วงนัดเยี่ยม';
+    if (today > dateOnly(end)) return 'พ้นช่วงนัดเยี่ยมแล้ว';
+    return 'อยู่ในช่วงนัดเยี่ยม';
+  }
+
+  document.getElementById('calculate').addEventListener('click', () => {
+    const birth = parseDate(input.value);
+    if (!birth) {
+      message.textContent = 'กรุณาเลือกวันคลอดจากปฏิทิน';
+      results.classList.remove('show');
+      return;
+    }
+    message.textContent = '';
+    const visits = [
+      {title:'ครั้งที่ 1', period:'7 วันแรกหลังคลอด', from:1, to:7, cls:'v1'},
+      {title:'ครั้งที่ 2', period:'8–14 วันหลังคลอด', from:8, to:14, cls:'v2'},
+      {title:'ครั้งที่ 3', period:'15–42 วันหลังคลอด', from:15, to:42, cls:'v3'}
+    ];
+    document.getElementById('birthSummary').textContent = 'วันคลอด: ' + thaiDate(birth);
+    list.innerHTML = '';
+    copyText = 'Banpayang Postpartum Visit\nวันคลอด: ' + thaiDate(birth) + '\n';
+    visits.forEach(v => {
+      const start = addDays(birth, v.from);
+      const end = addDays(birth, v.to);
+      const status = statusFor(start, end);
+      const card = document.createElement('article');
+      card.className = 'visit ' + v.cls;
+      const top = document.createElement('div');
+      top.className = 'visit-top';
+      const number = document.createElement('span');
+      number.className = 'number';
+      number.textContent = v.title.replace('ครั้งที่ ','');
+      const title = document.createElement('span');
+      title.className = 'visit-title';
+      title.textContent = v.title;
+      const period = document.createElement('span');
+      period.className = 'period';
+      period.textContent = v.period;
+      top.append(number, title, period);
+      const dates = document.createElement('div');
+      dates.className = 'dates';
+      dates.textContent = thaiDate(start) + ' – ' + thaiDate(end);
+      const state = document.createElement('div');
+      state.className = 'status';
+      state.textContent = 'สถานะวันนี้: ' + status;
+      card.append(top, dates, state);
+      list.appendChild(card);
+      copyText += v.title + ' (' + v.period + '): ' + thaiDate(start) + ' – ' + thaiDate(end) + '\n';
+    });
+    results.classList.add('show');
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    input.value = '';
+    message.textContent = '';
+    results.classList.remove('show');
+    input.focus();
+  });
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copyText);
+      message.textContent = 'คัดลอกผลการคำนวณแล้ว';
+    } catch (e) {
+      message.textContent = 'ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาใช้ปุ่มพิมพ์แทน';
+    }
+  });
+
+  document.getElementById('print').addEventListener('click', () => window.print());
+})();
+</script>
+</body>
+</html>
